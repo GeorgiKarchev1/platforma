@@ -1,0 +1,329 @@
+// KarchX Content OS — Database schema
+// Beta scope: workspace-scoped content workflow for small businesses
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Identity ────────────────────────────────────────────
+model User {
+  id        String   @id // Clerk user id
+  email     String   @unique
+  name      String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships WorkspaceMember[]
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members     WorkspaceMember[]
+  business    BusinessProfile?
+  brandVoice  BrandVoice?
+  pillars     ContentPillar[]
+  ideas       ContentIdea[]
+  hooks       Hook[]
+  assets      ContentAsset[]
+  outputs     RepurposedOutput[]
+  plans       WeeklyPlan[]
+  sources     UploadedSource[]
+  transcripts Transcript[]
+  exports     Export[]
+  events      UsageEvent[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        Role     @default(OWNER)
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  EDITOR
+}
+
+// ─── Business Context ───────────────────────────────────
+model BusinessProfile {
+  id           String   @id @default(cuid())
+  workspaceId  String   @unique
+  businessName String
+  industry     String?
+  offer        String   @db.Text
+  audience     String   @db.Text
+  positioning  String?  @db.Text
+  uniqueValue  String?  @db.Text
+  goals        String[]
+  competitors  String?  @db.Text
+  links        Json?
+  onboarded    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model BrandVoice {
+  id          String   @id @default(cuid())
+  workspaceId String   @unique
+  tone        String[]
+  style       String?  @db.Text
+  doList      String[]
+  dontList    String[]
+  samples     String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// ─── Strategy ───────────────────────────────────────────
+model ContentPillar {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  title         String
+  description   String   @db.Text
+  exampleTopics String[]
+  position      Int      @default(0)
+  archived      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ideas     ContentIdea[]
+
+  @@index([workspaceId])
+}
+
+// ─── Ideas & Hooks ──────────────────────────────────────
+model ContentIdea {
+  id          String     @id @default(cuid())
+  workspaceId String
+  pillarId    String?
+  title       String
+  angle       String?    @db.Text
+  format      String?
+  status      IdeaStatus @default(PROPOSED)
+  weekOf      DateTime?
+  createdAt   DateTime   @default(now())
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pillar    ContentPillar? @relation(fields: [pillarId], references: [id], onDelete: SetNull)
+  hooks     Hook[]
+  assets    ContentAsset[]
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, weekOf])
+}
+
+enum IdeaStatus {
+  PROPOSED
+  APPROVED
+  DRAFTED
+  PUBLISHED
+  ARCHIVED
+}
+
+model Hook {
+  id          String    @id @default(cuid())
+  workspaceId String
+  ideaId      String?
+  text        String    @db.Text
+  style       String?
+  platform    Platform?
+  rating      Int?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  idea      ContentIdea? @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+}
+
+enum Platform {
+  LINKEDIN
+  X
+  INSTAGRAM
+  FACEBOOK
+  YOUTUBE
+  YOUTUBE_SHORTS
+  TIKTOK
+  NEWSLETTER
+  BLOG
+}
+
+// ─── Content Assets ─────────────────────────────────────
+model ContentAsset {
+  id          String    @id @default(cuid())
+  workspaceId String
+  ideaId      String?
+  sourceId    String?
+  type        AssetType
+  title       String?
+  body        String    @db.Text
+  meta        Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  idea      ContentIdea?       @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  source    UploadedSource?    @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  outputs   RepurposedOutput[]
+
+  @@index([workspaceId])
+}
+
+enum AssetType {
+  LONGFORM
+  SHORTFORM
+  SCRIPT
+  NOTES
+}
+
+model RepurposedOutput {
+  id             String   @id @default(cuid())
+  workspaceId    String
+  assetId        String
+  platform       Platform
+  format         String?
+  body           String   @db.Text
+  hookId         String?
+  bestTimeToPost String?
+  meta           Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  asset     ContentAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, platform])
+  @@index([assetId])
+}
+
+// ─── Weekly Plan ────────────────────────────────────────
+model WeeklyPlan {
+  id          String     @id @default(cuid())
+  workspaceId String
+  weekOf      DateTime
+  status      PlanStatus @default(DRAFT)
+  summary     String?    @db.Text
+  items       Json
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, weekOf])
+}
+
+enum PlanStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+}
+
+// ─── Uploads & Transcripts ──────────────────────────────
+model UploadedSource {
+  id          String       @id @default(cuid())
+  workspaceId String
+  kind        SourceKind
+  url         String?
+  filename    String?
+  bytes       Int?
+  mime        String?
+  status      SourceStatus @default(UPLOADED)
+  error       String?      @db.Text
+  createdAt   DateTime     @default(now())
+
+  workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transcript Transcript?
+  assets     ContentAsset[]
+
+  @@index([workspaceId, status])
+}
+
+enum SourceKind {
+  AUDIO
+  VIDEO
+  TEXT
+  URL
+}
+
+enum SourceStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
+
+model Transcript {
+  id          String   @id @default(cuid())
+  sourceId    String   @unique
+  workspaceId String
+  language    String?
+  text        String   @db.Text
+  segments    Json?
+  srt         String?  @db.Text
+  vtt         String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  source    UploadedSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+// ─── Exports & Telemetry ────────────────────────────────
+model Export {
+  id          String       @id @default(cuid())
+  workspaceId String
+  format      ExportFormat
+  scope       String
+  url         String?
+  createdAt   DateTime     @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+enum ExportFormat {
+  TXT
+  MD
+  CSV
+  JSON
+  SRT
+  VTT
+}
+
+model UsageEvent {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String?
+  type        String
+  tokensIn    Int?
+  tokensOut   Int?
+  costCents   Int?
+  meta        Json?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, type, createdAt])
+}

@@ -1,0 +1,147 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ─────────────────────────────────────────────────────────
+   KarchX design tokens — dark-first premium UI
+   ───────────────────────────────────────────────────────── */
+:root {
+  /* Surfaces */
+  --background: 7 8 11;          /* #07080B */
+  --surface: 15 17 22;           /* #0F1116 */
+  --surface-hover: 22 25 34;     /* #161922 */
+  --surface-muted: 11 13 18;     /* slightly darker than surface */
+
+  /* Borders */
+  --border: 30 34 48;            /* #1E2230 */
+  --border-bright: 42 47 63;     /* #2A2F3F */
+
+  /* Text */
+  --foreground: 245 246 248;     /* #F5F6F8 */
+  --muted-foreground: 166 173 187; /* #A6ADBB */
+  --subtle-foreground: 107 114 128; /* #6B7280 */
+
+  /* Brand */
+  --accent: 124 92 255;          /* #7C5CFF — primary violet */
+  --accent-hover: 142 114 255;   /* #8E72FF */
+  --accent-foreground: 255 255 255;
+  --accent-soft: 124 92 255 / 0.15; /* tint for highlights */
+
+  /* Signal */
+  --success: 52 211 153;         /* #34D399 */
+  --warning: 250 204 21;         /* #FACC15 */
+  --danger: 248 113 113;         /* #F87171 */
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius: 0.875rem;
+  --radius-lg: 1.25rem;
+
+  /* Fonts */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@theme inline {
+  --color-background: rgb(var(--background));
+  --color-surface: rgb(var(--surface));
+  --color-surface-hover: rgb(var(--surface-hover));
+  --color-surface-muted: rgb(var(--surface-muted));
+
+  --color-border: rgb(var(--border));
+  --color-border-bright: rgb(var(--border-bright));
+
+  --color-foreground: rgb(var(--foreground));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-subtle-foreground: rgb(var(--subtle-foreground));
+
+  --color-accent: rgb(var(--accent));
+  --color-accent-hover: rgb(var(--accent-hover));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+
+  --color-success: rgb(var(--success));
+  --color-warning: rgb(var(--warning));
+  --color-danger: rgb(var(--danger));
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* ─── Base ───────────────────────────────────────────────── */
+html,
+body {
+  background: rgb(var(--background));
+  color: rgb(var(--foreground));
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.35);
+  color: rgb(var(--foreground));
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--border-bright));
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--accent) / 0.5); }
+
+/* Hairline utility — 1px border that respects the design */
+.hairline { border: 1px solid rgb(var(--border)); }
+.hairline-bright { border: 1px solid rgb(var(--border-bright)); }
+
+/* Glow utility for hero / CTA banners */
+.glow-accent {
+  background:
+    radial-gradient(60% 60% at 50% 0%, rgb(var(--accent) / 0.22) 0%, transparent 70%),
+    radial-gradient(40% 40% at 20% 80%, rgb(var(--accent) / 0.08) 0%, transparent 70%);
+}
+
+/* Grain (very subtle) */
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/></svg>");
+}
+
+/* Eyebrow chip */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(var(--border-bright));
+  background: rgb(var(--surface) / 0.6);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--muted-foreground));
+}
+
+.eyebrow .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgb(var(--accent));
+  box-shadow: 0 0 12px rgb(var(--accent) / 0.6);
+}
